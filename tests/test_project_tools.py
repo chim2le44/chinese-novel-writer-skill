@@ -202,6 +202,25 @@ class ProjectToolsTests(unittest.TestCase):
             self.assertNotIn("* * *", tts_text)
             self.assertNotIn("Không được xuất hiện trong sách", tts_text)
 
+    def test_package_gemini_zip_structure_and_lf_endings(self) -> None:
+        sys.path.insert(0, str(REPO_ROOT / "tools"))
+        import package_gemini_zip  # noqa: E402
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_zip = Path(tmpdir) / "gemini-skill.zip"
+            built = package_gemini_zip.package_zip(REPO_ROOT, out_zip)
+            self.assertTrue(built.is_file())
+            with zipfile.ZipFile(built, "r") as zf:
+                names = zf.namelist()
+                self.assertIn("SKILL.md", names)
+                self.assertLessEqual(len(names), 10)
+                self.assertEqual(len(names), 8)
+                for name in names:
+                    self.assertNotIn("__pycache__", name)
+                    self.assertFalse(name.startswith("tests/"))
+                    data = zf.read(name)
+                    self.assertNotIn(b"\r\n", data, f"CRLF found in {name}")
+
 
 if __name__ == "__main__":
     unittest.main()
