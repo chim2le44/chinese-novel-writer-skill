@@ -1,75 +1,111 @@
 ---
 name: chinese-novel-writer
-description: Use when writing, continuing, or revising Vietnamese Chinese-style novels (tiểu thuyết Trung, tiên hiệp, huyền huyễn, cổ đại, đô thị, ngôn tình) chapter by chapter, when chapters drift too short or padded, endings turn generic or meaningless, or prose slips into văn convert and AI clichés.
+description: Use when writing, continuing, or revising Vietnamese Chinese-style novels (tiểu thuyết Trung, tiên hiệp, huyền huyễn, cổ đại, cung đấu, đô thị, ngôn tình, vô hạn lưu) chapter by chapter, when chapters feel too short or padded, endings turn generic or meaningless, or prose slips into văn convert and AI clichés.
 ---
 
 # Chinese Novel Writer (Tiểu thuyết Trung tiếng Việt)
 
-Write Vietnamese Chinese-style novels one chapter at a time with controlled length (2,000–3,000 words), causal scenes, state-changing endings, clean Vietnamese prose, and unbroken continuity.
+Write Vietnamese Chinese-style novels one chapter at a time (from short arcs to 200+ chapter serialized epics) with configurable chapter length (default: **Đại Chương 3,500-5,000 words**), causal multi-scene pacing, state-changing endings, clean Vietnamese prose, and unbroken continuity.
 
-**Violating the letter of the chapter contract is violating its spirit.** Never estimate word counts by eye, never ship an unverified draft to "keep momentum," and never end a chapter on empty reflection or a scenic walk-away.
+**Violating the letter of the chapter contract is violating its spirit.** Never estimate word counts by eye when a script is available, never single-shot summarize a 4,000-word chapter into a short sketch, never pad with scenery (*thủy chữ*), and never end on empty reflection or a scenic walk-away.
 
-## When to Use / When Not to Use
+## When to Use
 
-- **Use for:** Serialized or arc-based Chinese-style fiction in Vietnamese (*tiên hiệp, huyền huyễn, cổ đại, cung đấu, quyền mưu, đô thị tu tiên, ngôn tình, vô hạn lưu*).
-- **Do not use for:** General Western/Vietnamese literary fiction without Chinese genre tropes (use `fiction-writing` instead), or unreviewed multi-chapter batch dumps.
+- Serialized or arc-based Chinese-style fiction in Vietnamese: *tiên hiệp, huyền huyễn, cổ đại, cung đấu, quyền mưu, đô thị tu tiên, ngôn tình, vô hạn lưu* (short arcs and 100-200+ chapter epics).
+- Revising or humanizing existing Vietnamese web novel chapters that suffer from *văn convert*, AI prose patterns, short or padded pacing, or weak endings.
+- Do not use for general Western or modern Vietnamese literary fiction without Chinese genre tropes (use `fiction-writing`), or for unreviewed multi-chapter batch dumps.
 
-## Operating Modes
+## Operating Modes & Unified Progressive Layout
 
-- **Workspace Project Mode (default when a project directory exists):** Maintain `story-bible.md`, `outline.md`, `continuity.md` (with `Bảng theo dõi phục bút`), and `chapters/chuong-NNN.md` using [references/story-templates.md](references/story-templates.md).
-- **Chat Fallback Mode (no workspace):** Enforce the exact same chapter contract, scene structure, ending rules, and humanizer pass in chat; append a short `Trạng thái cuối chương` block at the end only when continuity tracking is needed across turns.
+- **Workspace Project Mode (default when a project folder exists):** Use ONE unified progressive folder layout from [references/project-templates.md](references/project-templates.md):
+  - *Start lean (Ch. 1-30):* `novel.config.json`, `bible/world-rules.md`, `bible/mc-sheet.md`, `bible/characters.md`, `continuity.md`, `arcs/arc-01.md`, `chapters/chuong-NNN.md`.
+  - *Scale seamlessly (Ch. 30-200+):* Add `master-outline.md` (4-5 volume roadmap) and `continuity-archive.md` (archived arc summaries + `Đã thu hoạch` foreshadowing rows) without migrating earlier files.
+  - All scripts also stay backward-compatible with legacy `story-bible.md` / `outline.md` projects.
+- **Chat Fallback Mode (no workspace):** Enforce the exact same length profile, scene-by-scene expansion, ending contract, and humanizer pass. When shell access is available, write the draft to a temp file and run `python <skill_dir>/scripts/check_chapter.py` before replying. Append a compact `Trạng thái cuối chương` block only when tracking across turns.
 
 ## Chapter Output Contract
 
-1. **Length (2,000–3,000 Vietnamese words; hard floor 1,900, ceiling 3,200):**
-   - Budget 3 scenes of ~700–1,000 words each (or 2 deep scenes of ~1,100–1,400 words) before drafting so the chapter naturally lands around 2,300–2,700 words.
-   - Verify exact count with `python scripts/check_chapter.py` whenever working with files.
-   - **Under 2,000 words:** Deepen an existing conflict beat with tactical pushback, dialogue subtext, sensory grounding, or resource cost. Never pad with weather/scenery filler ("thủy chữ") or exposition dumps.
-   - **Over 3,200 words:** Split cleanly at a turning beat and move the remainder to the next chapter.
+### 1. Length Profiles & Anti-Thủy-Chữ Drafting
 
-2. **Causal Scene Structure (2–3 scenes per chapter):**
-   - Link scenes with *Nhưng / Cho nên* (cause and friction), never loose *rồi sau đó* sequences.
-   - Enter late, leave early. Skip routine travel, waking up, and post-victory summaries.
-   - Deliver at least **one concrete state shift** per chapter: an item/resource gained or lost, a relationship or `xưng hô` shift, a secret exposed, or a tactical victory/setback with real cost.
+Configure per project via `novel.config.json` (or CLI `--profile`):
 
-3. **Two-Tier Ending Contract:**
-   - **Chapter ending (pick exactly one state-changing form):**
-     1. *Irreversible action:* A choice executed on the spot whose consequence cannot be undone.
-     2. *Information reveal / flip:* A concrete detail, proof, or motive exposed that recontextualizes the chapter.
-     3. *Causal incident:* An immediate danger or complication triggered directly by what happened inside this chapter.
-     4. *Pressured dialogue turn:* A sharp line or ultimatum forcing a dilemma at the start of the next chapter.
-   - **Forbidden chapter endings:** Moralizing AI summaries (*"Bánh xe vận mệnh..."*, *"Mọi thứ chỉ mới bắt đầu..."*), sleep/day-end fadeouts, quiet walk-aways or tidy cleanups with zero forward pull, and uncaused fake cliffhangers (*"một bóng đen lướt qua"*).
-   - **Arc / Novel ending:** Audit `Bảng theo dõi phục bút` in `continuity.md`. Every open thread belonging to the closing arc must be paid off, transformed, or explicitly handed off to the next arc with clear narrative cause, with no *lạn vĩ*.
+| Profile | Target Words | Hard Bounds | Scenes (`* * *`) | Drafting Passes |
+|---|---|---|---|---|
+| `dai-chuong` *(default)* | **3,500-5,000** (sweet spot 4,000-4,600) | 3,200-5,500 | 4-5 scenes (~850-1,100w each) | **2 passes** |
+| `standard` | 2,000-3,000 (sweet spot 2,300-2,700) | 1,900-3,200 | 2-3 scenes (~800-1,000w each) | 1 pass |
+| `sieu-dai` | 5,000-6,500 (sweet spot 5,400-6,000) | 4,600-7,200 | 5-6 scenes (~900-1,200w each) | **2 passes** |
+
+- **2-Pass Scene-by-Scene Expansion (mandatory for `dai-chuong` and `sieu-dai`):** Never try to draft 4,000-6,000 words in one rushed pass (LLMs compress middle beats and stall around 2,500 words). Instead:
+  - *Pass 1:* Draft Scenes 1-2 (~1,900-2,300 words) directly into `chapters/chuong-NNN.md`, playing out real-time dialogue, tactical friction, and sensory stakes with zero time-compression summaries.
+  - *Pass 2:* Append Scenes 3-5 (~2,000-2,500 words) to the same file, executing the climax turn and concrete chapter ending, then smooth `* * *` scene transitions.
+- **Under target:** Deepen an existing scene's pushback, dialogue subtext, tactical counter, or resource cost (see decompression guide in [references/prose-and-anti-patterns.md](references/prose-and-anti-patterns.md)). Never pad with weather, moonlight, or lore dumps.
+- **Over hard ceiling:** Split cleanly at a turning beat and carry the remainder into the next chapter.
+
+### 2. Causal Scene Structure & Macro Pacing
+
+- Link scenes with **Nhưng** / **Cho nên** (friction and consequence), never loose *rồi sau đó* sequences.
+- Enter late, leave early. Cut routine travel, waking up, and post-victory recaps.
+- **Chương 1 opening rule:** Drop the reader into an active pressure, threat, or dilemma within the first 500 words. Never open with continent history, cultivation-realm lectures, or a morning routine.
+- **POV discipline:** Keep one POV per scene. In multi-POV novels, switch POV only across a `* * *` scene break, never head-hop mid-scene.
+- **Macro pacing:** Alternate pressure types across chapters (*Chiến đấu*, *Đấu trí*, *Tài nguyên*, *Quan hệ*) and rotate ending forms so no 3 consecutive chapters share the same ending type and no 4 consecutive chapters share the same pressure type. Every chapter still requires at least one concrete **state shift**.
+
+### 3. Two-Tier Ending Contract
+
+**Chapter ending (pick exactly one state-changing form, rotating across chapters):**
+
+1. **Irreversible action:** A choice executed on the spot whose consequence cannot be undone.
+2. **Information reveal or flip:** A concrete detail, proof, or motive exposed that recontextualizes the chapter.
+3. **Causal incident:** An immediate danger or complication triggered directly by events inside this chapter.
+4. **Pressured dialogue turn:** A sharp line or ultimatum forcing a dilemma at the opening of the next chapter.
+
+**Forbidden chapter endings:** Moralizing AI summaries (*"Bánh xe vận mệnh..."*, *"Mọi thứ chỉ mới bắt đầu..."*), sleep or day-end fadeouts, quiet walk-aways or tidy cleanups with zero forward pull, and uncaused fake cliffhangers (*"một bóng đen lướt qua"*).
+
+**Arc or novel ending:** Audit `Bảng theo dõi phục bút` in `continuity.md`. Every open thread belonging to the closing arc must be paid off, transformed, or explicitly handed off to the next arc with clear narrative cause, with no *lạn vĩ*.
 
 ## Mandatory Chapter Workflow
 
-Execute these steps in order for every chapter:
+Execute these steps in order for every chapter (use `python3` on macOS/Linux if `python` is unavailable):
 
-1. **Load State:** Read `story-bible.md`, `continuity.md`, `outline.md`, and the last 20 lines of the previous chapter (or scaffold them from [references/story-templates.md](references/story-templates.md) before Chương 1).
-2. **Lock Chapter Beats:** Define 2–3 causal scenes, target word split (~2,400 total), state shift, `xưng hô` pairs, and the exact chapter ending form before writing prose.
-3. **Draft Prose:** Follow the genre register, `xưng hô` hierarchy, and anti-convert rules in [references/prose-and-anti-patterns.md](references/prose-and-anti-patterns.md). If the user supplies a writing sample, match its sentence rhythm and diction above all default style rules.
-4. **Run Mechanical Check:** In Workspace Mode, run:
+1. **Compile Context Briefing:** In Workspace Mode, run one command instead of manually hunting across 6 files:
    ```bash
-   python scripts/check_chapter.py chapters/chuong-NNN.md
+   python <skill_dir>/scripts/build_context.py <project_dir>
    ```
-   Fix every `FAIL` (and inspect `WARN` items). Never deliver a file that fails `check_chapter.py`.
-5. **Mandatory Humanizer Pass:** **REQUIRED SUB-SKILL:** `humanizer`. Strip staged contrasts (*không phải X mà là Y*), one-line thematic closers, forced triads, mid-sentence em-dashes (`—`/`–`), convert-ese leftovers, exposition dumps, and stock physical clichés (*hít một hơi thật sâu*, *đồng tử co rút*, *khóe môi nhếch lên*). Re-run `python scripts/check_chapter.py` after final edits until `PASS`.
-6. **Update Continuity & Pause:** Update `continuity.md` (time, location, injuries, inventory, character knowledge, `Bảng theo dõi phục bút`), then present the chapter and wait for user feedback before drafting the next chapter.
+   This automatically packs `novel.config.json`, `bible/world-rules.md`, `bible/mc-sheet.md`, ONLY the `Đang hoạt động` section of `bible/characters.md`, active `continuity.md` + priority foreshadowing nudges (due or aged >= 20 chapters), the exact beat for Chapter N, and the last 25 lines of Chapter N-1. Before Chương 1, scaffold starter files from [references/project-templates.md](references/project-templates.md).
+2. **Lock Scene Beats:** Define 4-5 causal scenes (2-3 for `standard`) with word budget per scene, POV, pressure type, concrete state shift, `xưng hô` pairs, and the exact chapter ending form before drafting prose.
+3. **Draft Prose (2-Pass Scene-by-Scene for `dai-chuong` / `sieu-dai`):** Follow genre register, `xưng hô` hierarchy, anti-AI naming, and anti-convert rules in [references/prose-and-anti-patterns.md](references/prose-and-anti-patterns.md). If the user supplies a writing sample, match its sentence rhythm, diction, and punctuation above all default rules.
+4. **Run Mechanical & Anti-Thủy-Chữ Check:**
+   ```bash
+   python <skill_dir>/scripts/check_chapter.py chapters/chuong-NNN.md
+   ```
+   Fix every `FAIL` (length bounds, mid-sentence dashes, hard convert-ese, excessive clichés, forbidden endings) and review `WARN` telemetry (dialogue ratio, `* * *` scene balance, mobile paragraphs >100w / dumps >180w, cadence monotony, repeated paragraph openers).
+5. **Run Mandatory Humanizer Pass:** **REQUIRED SUB-SKILL:** `humanizer` + Vietnamese Humanizer rules in [references/prose-and-anti-patterns.md](references/prose-and-anti-patterns.md). Strip staged contrasts (*không phải X mà là Y*), one-line thematic closers, forced triads, mid-sentence dashes, convert-ese leftovers, exposition dumps, and stock physical clichés while preserving character voice and plot facts. Re-run `check_chapter.py` after final edits until `PASS`.
+6. **Update Continuity:** Update `continuity.md`, `bible/mc-sheet.md`, and `bible/characters.md` (tagging dead characters `[Đã chết]` with death chapter).
+7. **Milestone Audit & Export (every 10 chapters or end of Arc):**
+   ```bash
+   python <skill_dir>/scripts/check_project.py <project_dir>
+   ```
+   Resolve stale foreshadowing (>30 chapters), terminology drift, deceased-character leaks, or ending-rotation monotony; compress the closed arc into 5-8 lines in `continuity.md` and archive closed details to `continuity-archive.md`. When the user wants to read or listen to finished chapters, export via:
+   ```bash
+   python <skill_dir>/scripts/export_book.py <project_dir> --format epub
+   ```
+   (supports `--format epub|txt|tts`). Present the finished chapter cleanly without chatbot residue and wait for user feedback before starting the next chapter.
 
-## Rationalization Table
+## Gotchas and Common Rationalizations
 
 | Excuse | Reality |
 |---|---|
-| "User asked for 'gọn lẹ / đừng dài dòng', so ~1,500 words is better." | "Gọn" means tight pacing without filler, not an under-developed 1,500-word sketch. Hit 2,000–3,000 words via rich conflict beats. |
-| "Ending on a quiet cleanup or walk down the stairs feels natural." | Quiet fadeouts kill serial momentum. End on an irreversible action, reveal, causal incident, or pressured line. |
-| "The draft feels long enough; I'll skip running `check_chapter.py`." | Eye estimates consistently undercount by 300–600 words and miss convert-ese. Always run the script in Workspace Mode. |
-| "I'll ship fast now and fix continuity or length in the next chapter." | Unverified drafts leave broken injuries, forgotten foreshadowing, and pacing debt. Fix before delivery. |
-| "Let me add two paragraphs of moonlight/scenery to reach 2,000 words." | Scenery padding is *thủy chữ*. Expand tactical friction, dialogue subtext, or sensory action instead. |
+| "I can draft a 4,500-word Đại Chương in one single pass." | Single-shot generation compresses middle scenes and stalls near 2,500 words or pads fluff. Draft in 2 sequential passes (Scenes 1-2, then Scenes 3-5). |
+| "User asked for gọn lẹ, so ~1,800 words is better." | "Gọn" means zero filler, not a compressed sketch. Hit the active profile target through real conflict beats and dialogue subtext. |
+| "Add two paragraphs of moonlight or lore to reach 4,000 words." | Scenery or lore padding is *thủy chữ* and triggers low dialogue ratio / dump warnings. Decompress tactical pushback and character friction instead. |
+| "Ending on a quiet cleanup or walk away feels natural." | Quiet fadeouts kill serial momentum. End on an irreversible action, reveal, causal incident, or pressured dialogue line. |
+| "The draft feels long enough; skip `check_chapter.py`." | Eye estimates consistently miss by 400-800 words and overlook convert-ese or cadence monotony. Always run the script. |
+| "Ship fast now and fix continuity or length next chapter." | Unverified drafts leave broken injuries, terminology drift, and pacing debt. Fix before delivery. |
 
 ## Red Flags: STOP and Fix Before Delivering
 
-- Chapter under 2,000 words (or script reports `FAIL` on length)
-- Ending with the protagonist walking away peacefully, cleaning up, going to sleep, or thinking about "the road ahead"
-- Long exposition paragraph explaining an artifact's lore right after it activates
-- Any mid-sentence `—` / `–`, convert-ese (`bán thưởng`, `bất quá`, `cư nhiên`, `nhìn xem hắn`), or repeated physical clichés
-- Forgotten injuries, broken `xưng hô` hierarchy, or unresolved arc foreshadowing
+- Chapter outside active profile bounds or failing `check_chapter.py`
+- Writing a 3,500+ word chapter in one unbroken blob (missing `* * *` scene turns or `< 15%` dialogue without solo-survival justification)
+- Chương 1 opening with world history, realm lectures, or a morning wake-up instead of active pressure
+- Ending with peaceful walk-aways, tidy cleanups, sleep fadeouts, or moralizing summaries (*"mọi thứ chỉ mới bắt đầu"*)
+- Long lore exposition dumped right after an artifact or technique activates, or mid-scene POV head-hopping
+- Mid-sentence em-dashes/en-dashes, hard convert-ese, repeated stock physical clichés, terminology drift, or 3+ consecutive identical chapter endings

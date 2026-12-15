@@ -1,26 +1,32 @@
 # chinese-novel-writer
 
-Skill viết tiểu thuyết phong cách Trung Quốc (tiên hiệp, huyền huyễn, cổ đại, đô thị, ngôn tình, vô hạn lưu) bằng tiếng Việt mượt theo từng chương.
+Skill viết tiểu thuyết phong cách Trung Quốc (*tiên hiệp, huyền huyễn, cổ đại, cung đấu, quyền mưu, đô thị tu tiên, ngôn tình, vô hạn lưu*) bằng tiếng Việt mượt theo từng chương, hỗ trợ từ hồi ngắn đến trường thiên 200+ chương.
 
 ## Điểm cốt lõi
 
-- **Độ dài vừa đủ (2.000 – 3.000 chữ/chương):** Dự trù sẵn 2–3 cảnh nhân quả trước khi viết và kiểm tra bằng script thay vì ước lượng bằng mắt.
-- **Tránh kết thúc vô nghĩa (2 tầng):** Kết chương phải đổi cục diện bằng 1 trong 4 dạng cụ thể (hành động không rút lại, lật thông tin, biến cố nhân quả, thoại ép thế); kết hồi/truyện phải đối chiếu bảng phục bút để trả đủ tuyến treo.
-- **Khử sạch văn convert & sáo ngữ AI:** Bộ lọc ngôn ngữ theo thể loại, kiểm tra `xưng hô` tôn ti và bắt buộc qua lượt rà `humanizer`.
-- **Quản lý mạch dài kỳ:** Tự tạo và cập nhật `story-bible.md`, `outline.md`, `continuity.md` + `chapters/chuong-NNN.md` trong workspace (tự rút gọn sang chế độ chat nếu không có workspace).
+- **Hỗ trợ Đại Chương mặc định (3.500-5.000 chữ/chương) không "thủy chữ":** Chuyển sang quy trình viết 2 lượt theo từng cảnh (4-5 cảnh/chương, mỗi cảnh ~850-1.100 chữ có xung đột và bước ngoặt nhỏ), cấu hình linh hoạt qua `novel.config.json` (`dai-chuong`, `standard` 2.000-3.000, `sieu-dai` 5.000-6.500).
+- **Tránh kết thúc vô nghĩa (2 tầng):** Kết chương xoay vòng 4 dạng đổi cục diện cụ thể (hành động bất khả nghịch, lộ thông tin, biến cố nhân quả, lời thoại ép thế); kết hồi/truyện đối chiếu bảng phục bút để tránh *lạn vĩ*.
+- **Kiểm toán cơ học & chống thủy chữ:** `check_chapter.py` đo chính xác số chữ, tỷ lệ đối thoại/tự sự, cân bằng số cảnh `* * *`, độ đa dạng nhịp câu, độ dài đoạn di động và lọc văn convert/sáo ngữ AI chuẩn hóa mật độ theo 1.000 chữ.
+- **Quản lý trí nhớ 200+ chương tự động:** `build_context.py` gom đúng ngữ cảnh cần nạp (chỉ lấy nhân vật `Đang hoạt động` và bơm phục bút sắp hạn lên đầu); `check_project.py` kiểm tra thiếu chương, nhân vật `[Đã chết]`, lệch thuật ngữ và lặp kiểu kết chương.
+- **Đóng gói đọc/nghe ngay:** `export_book.py` xuất trực tiếp sang `.epub` (EPUB 3 có mục lục), `.txt` sạch hoặc `.tts.txt` tối ưu cho app đọc truyện TTS tiếng Việt.
 
 ## Cấu trúc thư mục
 
 ```text
 chinese-novel-writer-skill/
-├── SKILL.md                              # Hướng dẫn & hợp đồng chương cho agent
+├── SKILL.md                              # Hợp đồng chương & quy trình 7 bước
 ├── references/
-│   ├── prose-and-anti-patterns.md        # Bảng xưng hô, lọc văn convert, mẫu kết chương
-│   └── story-templates.md                # Mẫu story-bible, outline, continuity + phục bút
+│   ├── project-templates.md              # Cấu trúc dự án tăng tiến 1 -> 200+ chương
+│   └── prose-and-anti-patterns.md        # Xưng hô, diệt convert, giãn cảnh đại chương, humanizer
 ├── scripts/
-│   └── check_chapter.py                  # Kiểm tra số chữ, dấu gạch ngang, convert-ese, sáo ngữ
+│   ├── config_loader.py                  # Hồ sơ độ dài & đọc novel.config.json + UTF-8 Windows
+│   ├── build_context.py                  # Biên dịch gói ngữ cảnh chọn lọc trước khi viết chương N
+│   ├── check_chapter.py                  # Kiểm tra độ dài, convert-ese, sáo ngữ, nhịp & thủy chữ
+│   ├── check_project.py                  # Kiểm toán canon, phục bút >30 ch, người chết, lặp kết
+│   └── export_book.py                    # Xuất EPUB 3 / TXT sạch / TTS-ready TXT (stdlib thuần)
 └── tests/
-    ├── test_check_chapter.py             # Unit test cho script kiểm tra
+    ├── test_check_chapter.py             # Unit test cho config_loader & check_chapter
+    ├── test_project_tools.py             # Unit test cho build_context, check_project & export_book
     ├── scenarios.md                      # 3 kịch bản kiểm thử áp lực
     └── tdd-log.md                        # Nhật ký kiểm thử RED -> GREEN -> REFACTOR
 ```
@@ -29,15 +35,20 @@ chinese-novel-writer-skill/
 
 Sao chép các thành phần runtime (`SKILL.md`, `references/`, `scripts/`) vào thư mục skill của agent (ví dụ `~/.gemini/config/skills/chinese-novel-writer/` hoặc `~/.agents/skills/chinese-novel-writer/`).
 
-## Kiểm tra một chương bằng CLI
-
-Yêu cầu Python 3.12+ (chỉ dùng thư viện chuẩn):
+## Công cụ dòng lệnh (Python 3.12+ stdlib thuần)
 
 ```bash
-python scripts/check_chapter.py chapters/chuong-001.md
-```
+# 1. Gom gói ngữ cảnh gọn trước khi viết chương tiếp theo
+python scripts/build_context.py <project_dir>
 
-Tùy chọn:
-- `--min-words 2000` / `--max-words 3000`: ngưỡng chữ mục tiêu
-- `--soft-min 1900` / `--soft-max 3200`: ngưỡng cứng trước khi báo `FAIL`
-- `--json`: xuất kết quả dạng JSON
+# 2. Kiểm tra một chương (tự nhận novel.config.json hoặc mặc định dai-chuong 3.500-5.000 chữ)
+python scripts/check_chapter.py <project_dir>/chapters/chuong-001.md
+python scripts/check_chapter.py <project_dir>/chapters/chuong-001.md --profile standard --json
+
+# 3. Kiểm toán toàn dự án (mỗi 10 chương hoặc cuối Arc)
+python scripts/check_project.py <project_dir>
+
+# 4. Xuất sách đọc thử hoặc file sạch nghe TTS
+python scripts/export_book.py <project_dir> --format epub
+python scripts/export_book.py <project_dir> --format tts --from 1 --to 20
+```
