@@ -78,7 +78,7 @@ def scaffold_sample_project(root: Path, profile: str = "standard") -> None:
 
 
 class ProjectToolsTests(unittest.TestCase):
-    def test_build_context_filters_characters_and_nudges_foreshadowing(self) -> None:
+    def test_build_context_snapshot_resume_and_delta_modes(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             root = Path(tmpdir)
             scaffold_sample_project(root, profile="dai-chuong")
@@ -88,18 +88,38 @@ class ProjectToolsTests(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            packet = build_context.build_context(root)
-            self.assertIn("Chapter Briefing Packet: Chương 003", packet)
-            self.assertIn("dai-chuong", packet)
-            self.assertIn("Bùi Thanh", packet)
-            # Inactive & deceased sections must NOT leak into briefing
-            self.assertNotIn("Lý Huyền", packet)
-            self.assertNotIn("Chu Viễn [Đã chết]", packet)
-            # Priority foreshadowing for Arc 1 surfaced
-            self.assertIn("PB-01", packet)
-            # Exact chapter 3 beat & tail from Ch. 2 included
-            self.assertIn("Đối chất tại sân đá", packet)
-            self.assertIn("Cánh cửa đá đóng sập lại ngay sau lưng Lâm Trạch.", packet)
+            # 1. Save compact snapshot (<= 700 words)
+            snap_path, snap_wc = build_context.save_snapshot(root)
+            self.assertTrue(snap_path.is_file())
+            self.assertLessEqual(snap_wc, build_context.SNAPSHOT_WORD_CAP)
+            snap_txt = snap_path.read_text(encoding="utf-8")
+            self.assertIn("Bùi Thanh", snap_txt)
+            self.assertNotIn("Lý Huyền", snap_txt)
+            self.assertNotIn("Chu Viễn [Đã chết]", snap_txt)
+
+            # 2. Resume mode (<= 1,100 words, includes snapshot + Ch. 3 beat + Ch. 2 tail)
+            resume_pkt = build_context.build_context(root, mode="resume")
+            self.assertLessEqual(build_context.count_words(resume_pkt), build_context.RESUME_WORD_CAP)
+            self.assertIn("Briefing Chương 003 (resume", resume_pkt)
+            self.assertIn("Bùi Thanh", resume_pkt)
+            self.assertIn("PB-01", resume_pkt)
+            self.assertIn("Đối chất tại sân đá", resume_pkt)
+            self.assertIn("Cánh cửa đá đóng sập lại ngay sau lưng Lâm Trạch.", resume_pkt)
+
+            # 3. Delta mode (same thread: zero repetition of world-rules, cast, or previous tail; shows ONLY new state diff)
+            (root / "bible" / "mc-sheet.md").write_text(
+                "# MC Sheet: Lâm Trạch\n- **Cảnh giới:** Luyện Khí tầng ba\n- **Thương tích:** Rách vai trái do kình phong\n",
+                encoding="utf-8",
+            )
+            delta_pkt = build_context.build_context(root, mode="delta")
+            self.assertIn("Briefing Chương 003 (delta", delta_pkt)
+            self.assertIn("Đối chất tại sân đá", delta_pkt)
+            self.assertIn("Rách vai trái do kình phong", delta_pkt)
+            self.assertIn("PB-01", delta_pkt)
+            # Must NOT repeat static world rules, unchanged cast, or previous chapter prose
+            self.assertNotIn("Tiên hiệp", delta_pkt)
+            self.assertNotIn("Bùi Thanh", delta_pkt)
+            self.assertNotIn("Cánh cửa đá đóng sập lại", delta_pkt)
 
     def test_check_project_detects_deceased_terminology_and_ending_monotony(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -133,13 +153,20 @@ class ProjectToolsTests(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            res = check_project.audit_project(root)
+            res = check_project.audit_project(root, recent=10)
             self.assertEqual(res["status"], "PASS", res)
             warns_joined = "\n".join(res["warns"])
             self.assertIn("Chu Viễn", warns_joined)
-            self.assertIn("Ch. 003", warns_joined)
+            self.assertIn("Ch.003", warns_joined)
             self.assertIn("Thanh Văn Tông", warns_joined)
             self.assertIn("Macro pacing monotony", warns_joined)
+
+            # Verify --recent 1 skips Ch. 3 terminology drift while --all (recent=None) catches it
+            res_recent1 = check_project.audit_project(root, recent=1)
+            self.assertNotIn("Thanh Văn Tông", "\n".join(res_recent1["warns"]))
+            self.assertIn("Chu Viễn", "\n".join(res_recent1["warns"]))  # deceased scan is ALWAYS full-range
+            res_all = check_project.audit_project(root, recent=None)
+            self.assertIn("Thanh Văn Tông", "\n".join(res_all["warns"]))
 
     def test_check_project_fails_on_missing_chapter_gap(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -214,7 +241,7 @@ class ProjectToolsTests(unittest.TestCase):
                 names = zf.namelist()
                 self.assertIn("SKILL.md", names)
                 self.assertLessEqual(len(names), 10)
-                self.assertEqual(len(names), 8)
+                self.assertEqual(len(names), 6)
                 for name in names:
                     self.assertNotIn("__pycache__", name)
                     self.assertFalse(name.startswith("tests/"))

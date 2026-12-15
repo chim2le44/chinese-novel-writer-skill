@@ -1,73 +1,64 @@
 # chinese-novel-writer
 
-Skill viết tiểu thuyết phong cách Trung Quốc (*tiên hiệp, huyền huyễn, cổ đại, cung đấu, quyền mưu, đô thị tu tiên, ngôn tình, vô hạn lưu*) bằng tiếng Việt mượt theo từng chương, hỗ trợ từ hồi ngắn đến trường thiên 200+ chương. Chạy độc lập 100% (không phụ thuộc skill ngoài), tương thích cả **Gemini Web (Nhiệm vụ / Kỹ năng)** lẫn các agent cục bộ.
+Skill siêu gọn (**6 tệp runtime**, tự đứng độc lập 100%) để viết tiểu thuyết phong cách Trung Quốc (*tiên hiệp, huyền huyễn, cổ đại, cung đấu, quyền mưu, đô thị tu tiên, ngôn tình, vô hạn lưu*) bằng tiếng Việt mượt theo từng chương, tối ưu đặc biệt cho **Gemini Web (Nhiệm vụ / Kỹ năng)** và các coding agent cục bộ.
 
 ## Điểm cốt lõi
 
-- **Hỗ trợ Đại Chương mặc định (3.500-5.000 chữ/chương) không "thủy chữ":** Quy trình viết 2 lượt theo từng cảnh (4-5 cảnh/chương, mỗi cảnh ~850-1.100 chữ có xung đột và bước ngoặt nhỏ), cấu hình linh hoạt qua `novel.config.json` (`dai-chuong`, `standard` 2.000-3.000, `sieu-dai` 5.000-6.500).
-- **Tránh kết thúc vô nghĩa (2 tầng):** Kết chương xoay vòng 4 dạng đổi cục diện cụ thể (hành động bất khả nghịch, lộ thông tin, biến cố nhân quả, lời thoại ép thế); kết hồi/truyện đối chiếu bảng phục bút để tránh *lạn vĩ*.
-- **Kiểm toán cơ học & chống thủy chữ:** `check_chapter.py` đo chính xác số chữ, tỷ lệ đối thoại/tự sự, cân bằng số cảnh `* * *`, độ đa dạng nhịp câu, độ dài đoạn di động và lọc văn convert/sáo ngữ AI chuẩn hóa mật độ theo 1.000 chữ.
-- **Quản lý trí nhớ 200+ chương tự động:** `build_context.py` gom đúng ngữ cảnh cần nạp (chỉ lấy nhân vật `Đang hoạt động` và bơm phục bút sắp hạn lên đầu); `check_project.py` kiểm tra thiếu chương, nhân vật `[Đã chết]`, lệch thuật ngữ và lặp kiểu kết chương.
-- **Đóng gói đọc/nghe ngay:** `export_book.py` xuất trực tiếp sang `.epub` (EPUB 3 có mục lục), `.txt` sạch hoặc `.tts.txt` tối ưu cho app đọc truyện TTS tiếng Việt.
-- **Tối ưu cho Gemini Web Nhiệm vụ (Tasks):** Tự đứng độc lập (tích hợp sẵn 10 quy tắc Vietnamese Humanizer), ưu tiên `python3` + chuẩn LF cho Cloud VM Linux, hỗ trợ cả tương tác lẫn chạy định kỳ (đúng 1 chương/lần + xuất file tải về).
+- **Siêu nhẹ cho Gemini Web:** Toàn bộ gói chỉ gồm **6 tệp** (dư 4/10 slot tải tệp riêng của Gemini Web), `SKILL.md` dưới 900 chữ, đầu ra script tự nén còn 1 dòng khi `PASS`.
+- **Lưu ngữ cảnh gọn, không lặp khi viết tiếp:** `build_context.py --save-snapshot` nén trạng thái vào `context-snapshot.md` (trần cứng <=700 chữ). Khi viết tiếp trong **cùng luồng** dùng `--mode delta` (~250-400 chữ, chỉ lấy beat mới + biến động mới, không lặp nền cũ); khi mở **luồng mới / chạy định kỳ** dùng `--mode resume` (trần cứng <=1.100 chữ). Chat không VM hỗ trợ thẻ **Save Card (~200 chữ)**.
+- **Đại Chương mặc định (3.500-5.000 chữ/chương) không thủy chữ:** Viết 2 lượt theo 4-5 cảnh nhân quả (`dai-chuong` mặc định; hỗ trợ `standard` 2.000-3.000 và `sieu-dai` 5.000-6.500 qua `novel.config.json`).
+- **Kiểm toán chuẩn hóa mật độ & nhịp văn:** `check_chapter.py` chuẩn hóa lỗi theo 1.000 chữ, đo tỷ lệ đối thoại (`15%-72%`), cân bằng cảnh `* * *`, đơn điệu nhịp câu (6+ câu liền sàn sàn nhau), độ dài đoạn di động và diệt văn convert/kết chương sáo rỗng.
+- **Kiểm toán trường thiên nhanh O(N):** `check_project.py` quét lệch thuật ngữ bằng regex biên dịch 1 lần (`--recent 10` mặc định, `--all` khi chốt Quyển), quét nhân vật `[Đã chết]` trên mọi chương sau chương chết, phục bút treo >30 chương và lặp >=3 kiểu kết chương / >=4 loại áp lực.
+- **Đóng gói đọc/nghe tức thì:** `export_book.py` xuất **EPUB 3** (có mục lục), **TXT sạch** hoặc **TTS-ready TXT** bằng Python stdlib thuần.
 
 ## Cấu trúc thư mục
 
 ```text
 chinese-novel-writer-skill/
-├── SKILL.md                              # Hợp đồng chương, quy trình 7 bước & chế độ Gemini Tasks
+├── SKILL.md                             # Hợp đồng chương <900 chữ, độc lập 100%
 ├── references/
-│   ├── project-templates.md              # Cấu trúc dự án tăng tiến 1 -> 200+ chương
-│   └── prose-and-anti-patterns.md        # Xưng hô, diệt convert, giãn cảnh đại chương, humanizer
+│   └── craft-and-templates.md           # Mẫu dự án 1->200+ chương, xưng hô, diệt convert, 10 luật Humanizer
 ├── scripts/
-│   ├── config_loader.py                  # Hồ sơ độ dài & đọc novel.config.json + UTF-8 đa nền tảng
-│   ├── build_context.py                  # Biên dịch gói ngữ cảnh chọn lọc trước khi viết chương N
-│   ├── check_chapter.py                  # Kiểm tra độ dài, convert-ese, sáo ngữ, nhịp & thủy chữ
-│   ├── check_project.py                  # Kiểm toán canon, phục bút >30 ch, người chết, lặp kết
-│   └── export_book.py                    # Xuất EPUB 3 / TXT sạch / TTS-ready TXT (stdlib thuần)
+│   ├── build_context.py                 # Lưu context-snapshot.md (<=700w) + gói delta / resume (<=1.100w)
+│   ├── check_chapter.py                 # Hồ sơ độ dài + kiểm mật độ/1k chữ, thoại, nhịp câu, cảnh * * *
+│   ├── check_project.py                 # Quét thuật ngữ regex nhanh, [Đã chết], phục bút, lặp kết
+│   └── export_book.py                   # Xuất EPUB 3 / TXT sạch / TTS-ready TXT
 ├── tools/
-│   └── package_gemini_zip.py             # Đóng gói file .zip đúng 8 tệp runtime chuẩn LF cho Gemini Web
-└── tests/
-    ├── test_check_chapter.py             # Unit test cho config_loader & check_chapter
-    ├── test_project_tools.py             # Unit test cho build_context, check_project, export_book & packager
-    ├── scenarios.md                      # 3 kịch bản kiểm thử áp lực
-    └── tdd-log.md                        # Nhật ký kiểm thử RED -> GREEN -> REFACTOR
+│   └── package_gemini_zip.py            # Đóng gói đúng 6 tệp runtime chuẩn LF cho Gemini Web
+└── tests/                               # Bộ unit test Python & nhật ký kiểm thử TDD
 ```
 
 ## Cài đặt nhanh
 
-### 1. Dùng trên Gemini Web (Nhiệm vụ / Kỹ năng)
-Không tải nút *Download ZIP* mặc định của GitHub (vì có thư mục bọc ngoài và thừa file test vượt giới hạn 10 tệp). Thay vào đó:
-- **Cách 1 (Nhanh nhất):** Tải file `chinese-novel-writer-gemini.zip` tại trang **Releases** của repo này rồi upload trực tiếp vào phần **Kỹ năng (Skills)** trên Gemini Web.
-- **Cách 2 (Tự đóng gói từ mã nguồn):**
+### 1. Trên Gemini Web (Nhiệm vụ / Kỹ năng)
+- **Cách 1:** Tải `chinese-novel-writer-gemini.zip` tại trang **Releases** rồi upload trực tiếp vào mục **Kỹ năng (Skills)** của Gemini Web.
+- **Cách 2:** Tự đóng gói từ mã nguồn:
   ```bash
   python tools/package_gemini_zip.py
-  # Xuất ra: dist/chinese-novel-writer-gemini.zip (đúng 8 tệp runtime, SKILL.md ở gốc, chuẩn LF)
+  # Xuất ra: dist/chinese-novel-writer-gemini.zip (6 tệp ở gốc, chuẩn LF)
   ```
-- Sau khi tải lên, trong phần **Nhiệm vụ (Tasks)** bạn có thể gọi `@chinese-novel-writer` (hoặc nhắn trực tiếp) với các câu lệnh ngắn:
-  - *"Khởi tạo truyện mới thể loại tiên hiệp..."*
-  - *"Viết tiếp chương sau"* (hoặc đặt lịch định kỳ mỗi ngày viết 1 chương)
-  - *"Kiểm toán dự án"* / *"Xuất EPUB từ chương 1 đến 10"*
 
-### 2. Dùng trên Coding Agent cục bộ (Antigravity / Gemini CLI / Codex)
-Sao chép các thành phần runtime (`SKILL.md`, `references/`, `scripts/`) vào thư mục skill của agent (ví dụ `~/.gemini/config/skills/chinese-novel-writer/` hoặc `~/.agents/skills/chinese-novel-writer/`).
+### 2. Trên Coding Agent cục bộ (Antigravity / Gemini CLI / Codex)
+Sao chép `SKILL.md`, `references/` và `scripts/` vào `~/.gemini/config/skills/chinese-novel-writer/` hoặc `~/.agents/skills/chinese-novel-writer/`.
 
-## Công cụ dòng lệnh (Python 3.12+ stdlib thuần)
-
-*(Dùng `python3` trên Linux/macOS/Gemini VM hoặc `python` trên Windows)*
+## Lệnh nhanh (Python 3.12+ stdlib thuần)
 
 ```bash
-# 1. Gom gói ngữ cảnh gọn trước khi viết chương tiếp theo
-python3 scripts/build_context.py <project_dir>
+# Lưu ngữ cảnh gọn sau khi xong chương
+python3 scripts/build_context.py <project_dir> --save-snapshot
 
-# 2. Kiểm tra một chương (tự nhận novel.config.json hoặc mặc định dai-chuong 3.500-5.000 chữ)
+# Nạp ngữ cảnh khi viết tiếp (cùng luồng dùng delta; luồng mới/định kỳ dùng resume)
+python3 scripts/build_context.py <project_dir> --mode delta
+python3 scripts/build_context.py <project_dir> --mode resume
+
+# Kiểm tra chương (mặc định dai-chuong 3.500-5.000 chữ; 1 dòng khi PASS)
 python3 scripts/check_chapter.py <project_dir>/chapters/chuong-001.md
-python3 scripts/check_chapter.py <project_dir>/chapters/chuong-001.md --profile standard --json
 
-# 3. Kiểm toán toàn dự án (mỗi 10 chương hoặc cuối Arc)
+# Kiểm toán dự án (mặc định quét thuật ngữ 10 chương gần nhất; --all cho toàn bộ)
 python3 scripts/check_project.py <project_dir>
+python3 scripts/check_project.py <project_dir> --all
 
-# 4. Xuất sách đọc thử hoặc file sạch nghe TTS
+# Xuất sách đọc/nghe
 python3 scripts/export_book.py <project_dir> --format epub
 python3 scripts/export_book.py <project_dir> --format tts --from 1 --to 20
 ```

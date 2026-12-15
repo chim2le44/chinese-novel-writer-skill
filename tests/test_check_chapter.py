@@ -15,7 +15,6 @@ SCRIPT_PATH = SCRIPTS_DIR / "check_chapter.py"
 
 sys.path.insert(0, str(SCRIPTS_DIR))
 import check_chapter  # noqa: E402
-import config_loader  # noqa: E402
 
 
 def make_prose(
@@ -67,7 +66,7 @@ def make_prose(
 
 class CheckChapterTests(unittest.TestCase):
     def test_default_dai_chuong_profile_passes(self) -> None:
-        cfg = config_loader.load_chapter_config()
+        cfg = check_chapter.load_chapter_config()
         self.assertEqual(cfg.profile, "dai-chuong")
         text = make_prose(4100, scenes=4)
         result = check_chapter.analyze_chapter(text, cfg)
@@ -76,9 +75,12 @@ class CheckChapterTests(unittest.TestCase):
         self.assertEqual(result["warn_count"], 0, result["issues"])
         self.assertGreaterEqual(result["word_count"], 3500)
         self.assertLessEqual(result["word_count"], 5000)
+        # Compact output is strictly 1 line when PASS with 0 warnings
+        report = check_chapter.format_report(result, Path("chuong-001.md"))
+        self.assertEqual(len(report.splitlines()), 1)
 
     def test_standard_and_sieu_dai_profiles(self) -> None:
-        std_cfg = config_loader.load_chapter_config(profile="standard")
+        std_cfg = check_chapter.load_chapter_config(profile="standard")
         res_ok = check_chapter.analyze_chapter(make_prose(2400, scenes=3), std_cfg)
         self.assertEqual(res_ok["status"], "PASS", res_ok)
 
@@ -88,12 +90,12 @@ class CheckChapterTests(unittest.TestCase):
         res_long = check_chapter.analyze_chapter(make_prose(3600, scenes=4), std_cfg)
         self.assertEqual(res_long["status"], "FAIL")
 
-        sieu_cfg = config_loader.load_chapter_config(profile="sieu-dai")
+        sieu_cfg = check_chapter.load_chapter_config(profile="sieu-dai")
         res_sieu = check_chapter.analyze_chapter(make_prose(5500, scenes=5), sieu_cfg)
         self.assertEqual(res_sieu["status"], "PASS", res_sieu)
 
     def test_hard_convert_ese_and_meaningless_ending_fail(self) -> None:
-        cfg = config_loader.load_chapter_config(profile="standard")
+        cfg = check_chapter.load_chapter_config(profile="standard")
         bad_convert = make_prose(2200, scenes=3) + "\n\nHắn nhìn xem hắn một hồi bán thưởng rồi mới gật đầu."
         res1 = check_chapter.analyze_chapter(bad_convert, cfg)
         self.assertEqual(res1["status"], "FAIL")
@@ -110,7 +112,7 @@ class CheckChapterTests(unittest.TestCase):
 
     def test_density_normalized_soft_convert_and_cliches(self) -> None:
         # 2x "thời điểm" in 4,200 words = 0.48/1k (< 0.8/1k) -> should NOT warn
-        dai_cfg = config_loader.load_chapter_config(profile="dai-chuong")
+        dai_cfg = check_chapter.load_chapter_config(profile="dai-chuong")
         long_text = (
             make_prose(4200, scenes=4)
             + "\n\nĐến thời điểm giao ca, ngọn đèn dầu vẫn sáng.\n\nVào thời điểm đó, cổng viện đóng chặt."
@@ -119,7 +121,7 @@ class CheckChapterTests(unittest.TestCase):
         self.assertFalse(any(i["category"] == "soft-convert" for i in res_long["issues"]))
 
         # 3 clichés in 2,100 words = 1.43/1k (>= 1.0/1k) -> FAIL
-        std_cfg = config_loader.load_chapter_config(profile="standard")
+        std_cfg = check_chapter.load_chapter_config(profile="standard")
         cliche_heavy = (
             make_prose(2100, scenes=3)
             + "\n\nHắn hít một hơi thật sâu, đồng tử co rút mạnh, rồi khóe môi nhếch lên lạnh nhạt."
@@ -129,7 +131,7 @@ class CheckChapterTests(unittest.TestCase):
         self.assertTrue(any(i["category"] == "ai-tells" and i["severity"] == "FAIL" for i in res_cliche["issues"]))
 
     def test_dashes_vs_dialogue_and_numeric_range(self) -> None:
-        cfg = config_loader.load_chapter_config(profile="standard")
+        cfg = check_chapter.load_chapter_config(profile="standard")
         allowed = (
             make_prose(2200, scenes=3)
             + "\n\n- Đi thôi, khoảng 20–30 trượng nữa là tới khe đá.\n\n- Giữ chặt đèn."
@@ -143,7 +145,7 @@ class CheckChapterTests(unittest.TestCase):
         self.assertTrue(any(i["category"] == "dashes" for i in res_bad["issues"]))
 
     def test_anti_thuy_chu_telemetry_warns_low_dialogue_and_missing_scene_breaks(self) -> None:
-        cfg = config_loader.load_chapter_config(profile="dai-chuong")
+        cfg = check_chapter.load_chapter_config(profile="dai-chuong")
         monologue_blob = make_prose(4000, scenes=1, include_dialogue=False)
         res = check_chapter.analyze_chapter(monologue_blob, cfg)
         warn_cats = {i["category"] for i in res["issues"] if i["severity"] == "WARN"}

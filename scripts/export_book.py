@@ -17,8 +17,12 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-from check_chapter import SCENE_BREAK_RE, strip_metadata  # noqa: E402
-from config_loader import configure_utf8_stdout, load_chapter_config  # noqa: E402
+from check_chapter import (  # noqa: E402
+    SCENE_BREAK_RE,
+    configure_utf8_stdout,
+    load_chapter_config,
+    strip_metadata,
+)
 
 EPUB_CSS = """body {
   font-family: Georgia, "Times New Roman", serif;
